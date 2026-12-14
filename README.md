@@ -15,7 +15,7 @@ client for the terminal: a WhatsApp-style chat, right where I already work.
 > restricted. Use it at your own risk.
 
 MetaTUI is a WhatsApp-style terminal chat with your Muse agent, built for the
-Omarchy Quake console (Super+`). It talks to WhatsApp as a linked device
+Omarchy Quake console (``Super+` ``). It talks to WhatsApp as a linked device
 through wacli and gives the agent a small, approval-gated toolkit on your PC.
 
 - Framed chat bubbles, times in the frame corner, read ticks, agent avatar
@@ -49,7 +49,7 @@ muse-chat        # first run walks you through setup
 with `patches/wacli-0.28.0-bot-stream.patch` (without it, agent replies stop
 after their first streamed chunk), fetching a checksum-verified Go toolchain
 into `~/.cache/muse-chat` when `go` is missing, and needs a C compiler
-(`base-devel`). On Omarchy it also points Super+` at the chat and floats the
+(`base-devel`). On Omarchy it also points ``Super+` `` at the chat and floats the
 Touch ID and setup windows, after backing up `~/.config/hypr/hyprland.lua`.
 
 The first `muse-chat` run takes a new user through four steps:
