@@ -1,0 +1,95 @@
+diff --git i/internal/app/bot_stream.go w/internal/app/bot_stream.go
+new file mode 100644
+index 0000000..3dcaec7
+--- /dev/null
++++ w/internal/app/bot_stream.go
+@@ -0,0 +1,74 @@
++package app
++
++import (
++	"context"
++	"encoding/base64"
++	"encoding/json"
++
++	"go.mau.fi/whatsmeow/proto/waE2E"
++	"go.mau.fi/whatsmeow/types"
++	"go.mau.fi/whatsmeow/types/events"
++	"google.golang.org/protobuf/proto"
++)
++
++// normalizeBotStreamEdit rewrites the key of an AI agent stream edit.
++// Agents (@bot chats) stream a reply as one first message followed by
++// MESSAGE_EDIT updates whose key is written from the agent side: remoteJID
++// names this account and fromMe=true means "the agent wrote it". Read
++// literally, those edits would target an own message in another chat, so
++// they were dropped and only the reply\x27s first chunk was kept.
++func normalizeBotStreamEdit(v *events.Message) {
++	if v == nil || v.Message == nil || v.Info.Chat.Server != types.BotServer || v.Info.IsFromMe {
++		return
++	}
++	switch v.Info.MsgBotInfo.EditType {
++	case types.EditTypeInner, types.EditTypeLast:
++	default:
++		return
++	}
++	protocol := v.Message.GetProtocolMessage()
++	if protocol.GetType() != waE2E.ProtocolMessage_MESSAGE_EDIT || protocol.GetKey() == nil {
++		return
++	}
++	protocol.Key.RemoteJID = proto.String(v.Info.Chat.ToNonAD().String())
++	protocol.Key.FromMe = proto.Bool(false)
++	protocol.Key.Participant = nil
++}
++
++// handleBotMetadata reports agent activity (working, responding, online)
++// carried by AI_METADATA_OPERATION frames as an agent_status event, and
++// reports whether the message was such a frame (it holds no chat content).
++func (a *App) handleBotMetadata(ctx context.Context, v *events.Message) bool {
++	if v == nil || v.Message == nil {
++		return false
++	}
++	protocol := v.Message.GetProtocolMessage()
++	if protocol.GetType() != waE2E.ProtocolMessage_AI_METADATA_OPERATION {
++		return false
++	}
++	data := protocol.GetAiMetadataOperation().GetHatchMetadataSync().GetData()
++	if len(data) == 0 {
++		return true
++	}
++	raw := data
++	if decoded, err := base64.StdEncoding.DecodeString(string(data)); err == nil {
++		raw = decoded
++	}
++	var frame struct {
++		Payload struct {
++			Event   string `json:"event"`
++			Payload struct {
++				ActivityCode string `json:"activity_code"`
++				ActivityText string `json:"activity_text"`
++			} `json:"payload"`
++		} `json:"payload"`
++	}
++	if json.Unmarshal(raw, &frame) == nil && frame.Payload.Event == "agent.status" {
++		a.emitEvent("agent_status", map[string]any{
++			"chat_jid": canonicalJIDString(a.canonicalStoreJID(ctx, v.Info.Chat)),
++			"activity": frame.Payload.Payload.ActivityCode,
++			"text":     frame.Payload.Payload.ActivityText,
++		})
++	}
++	return true
++}
+diff --git i/internal/app/sync_events.go w/internal/app/sync_events.go
+index 2e1172b..75a536d 100644
+--- i/internal/app/sync_events.go
++++ w/internal/app/sync_events.go
+@@ -632,6 +632,10 @@ func (a *App) handleLiveSyncMessage(ctx context.Context, opts SyncOptions, v *ev
+ 	}
+ 	observedArchiveMS, observedSettingMS, archiveDisabled := a.observedArchiveBoundary(ctx, v.Info.Chat)
+ 	var ok bool
++	if a.handleBotMetadata(ctx, v) {
++		return
++	}
++	normalizeBotStreamEdit(v)
+ 	v, ok = a.decryptSecretEdit(ctx, v)
+ 	if !ok {
+ 		return

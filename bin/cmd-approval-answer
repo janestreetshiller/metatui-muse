@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# cmd-approval-answer — the argv an approval toast's Approve/Deny button runs.
+#
+# Kept trivial and argv-only on purpose: the omarchy shell runs it as
+# `bash -lc 'exec "$@"' bash <argv>`, so every argument arrives as data.
+# It records one decision for one request id, then exits; the asker owns the
+# popup and its replacement. Usage:
+#   cmd-approval-answer <16-hex id> <approve|deny> <decision-dir>
+
+set -euo pipefail
+
+export LC_ALL=C
+umask 077
+
+ID="${1:-}"; CHOICE="${2:-}"; DEC_DIR="${3:-}"
+
+case "$ID" in
+  [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\
+[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) ;;
+  *) echo "cmd-approval-answer: invalid request id" >&2; exit 64;;
+esac
+case "$CHOICE" in
+  approve|deny) ;;
+  *) echo "cmd-approval-answer: choice must be approve or deny" >&2; exit 64;;
+esac
+case "$DEC_DIR" in
+  /*) ;;
+  *) echo "cmd-approval-answer: decision dir must be absolute" >&2; exit 64;;
+esac
+[ -d "$DEC_DIR" ] || { echo "cmd-approval-answer: no such decision dir" >&2; exit 66; }
+
+DEC_FILE="$DEC_DIR/$ID.dec"
+TMP="$DEC_FILE.tmp.$$"
+printf '%s\n' "$CHOICE" > "$TMP"
+mv "$TMP" "$DEC_FILE"

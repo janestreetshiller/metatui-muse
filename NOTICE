@@ -1,0 +1,10 @@
+metatui-muse
+Copyright 2026 Christian Shiller (janestreetshiller)
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party components:
+- wacli 0.28.0 (MIT), with patches/wacli-0.28.0-bot-stream.patch — see the
+  upstream repository: https://github.com/openclaw/wacli
+- Pele 1.13.0 (MIT), pinned in pele/package.json — https://pele.run
+- touch-id.svg: drawn for this project, Apache 2.0 like the rest.

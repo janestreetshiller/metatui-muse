@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# muse-chat: WhatsApp-style chat with your Muse agent (see muse-chat --help).
+exec python3 "$HOME/.local/share/muse-chat/muse_chat.py" "$@"

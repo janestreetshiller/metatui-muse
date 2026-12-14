@@ -1,0 +1,8 @@
+{
+  "default": "deny",
+  "tools": {
+    "notes.read":          { "effect": "read",            "tier": "auto" },
+    "notes.preview_write": { "effect": "internal_preview", "tier": "ask" },
+    "external.send":       { "effect": "external_send",   "tier": "deny" }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "chat": "",
+  "name": "Muse",
+  "avatar": "",
+  "library": "~/Documents/Muse",
+  "drive_remote": "gdrive:",
+  "presence": "quiet",
+  "approval_timeout": 300,
+  "policy": {
+    "web_search": "auto",
+    "web_fetch": "auto",
+    "schedule_list": "ask",
+    "mcp_list": "auto"
+  },
+  "mcp": {},
+  "default_policy": "touch",
+  "secrets": {
+    "exa_api_key": ""
+  },
+  "notion_host": ""
+}
