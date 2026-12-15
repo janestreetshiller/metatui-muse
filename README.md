@@ -1,4 +1,4 @@
-![MetaTUI](assets/banner.jpg)
+![MetaTUI — Muse in your terminal](assets/banner.jpg)
 
 # MetaTUI
 

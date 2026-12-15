@@ -266,7 +266,7 @@ fn demo(args: &[String]) -> i32 {
         t.lines().rev().find_map(|l| serde_json::from_str::<Value>(l).ok())
             .and_then(|v| v.get("hash").and_then(Value::as_str).map(str::to_owned))
     }).unwrap_or_default();
-    let mut log = |entry: Map<String, Value>, prev: &mut String| -> String {
+    let log = |entry: Map<String, Value>, prev: &mut String| -> String {
         match ledger_append(ledger, &key, prev, entry) {
             Ok(h) => {
                 *prev = h.clone();
