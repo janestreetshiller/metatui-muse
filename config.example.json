@@ -7,10 +7,7 @@
   "presence": "quiet",
   "approval_timeout": 300,
   "policy": {
-    "web_search": "auto",
-    "web_fetch": "auto",
-    "schedule_list": "ask",
-    "mcp_list": "auto"
+    "schedule_list": "ask"
   },
   "mcp": {},
   "default_policy": "touch",
