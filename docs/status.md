@@ -4,8 +4,8 @@ Milestone M0 inventory for RFC 0001 (an unpublished design draft). It records wh
 this repository contains today and maps each RFC requirement to **VERIFIED**,
 **PARTIAL**, **DIFFERENT** or **ABSENT**. VERIFIED means exercised on the
 maintainer's machine on 2026-12-14 as described in the Evidence column; there
-is no CI, no automated test suite and no benchmark yet, so nothing here is
-release evidence.
+is no CI or benchmark yet. Offline approval regression tests are available,
+but this inventory is not release evidence.
 
 Inventory taken at the commit that adds this file (parent `a870762`).
 
@@ -22,7 +22,7 @@ Inventory taken at the commit that adds this file (parent `a870762`).
 | Platform tested | Arch-based Omarchy on aarch64 (Asahi), Hyprland. No other distro, architecture or terminal tested |
 | Processes | `muse-chat.service` (user unit): a daemon that runs `wacli sync`, a 127.0.0.1 webhook, and a 0600 Unix socket for the chat UI. Resident memory observed: daemon ~37 MiB, wacli ~40 MiB, chat UI ~37 MiB |
 | Toolkit | 21 tools: web (Exa), files, Google Drive (rclone), Notion, timers (systemd), `files_send`, `mcp_list`, `mcp_call` |
-| Approval | Desktop popup (Approve/Deny), then a Touch ID card driven by fprintd. Per-tool tier in config: `auto`, `ask`, `touch` (default) |
+| Approval | Desktop popup (Approve/Deny), then a Touch ID card driven by fprintd. Per-tool tier in config: `ask`, `touch` (default); legacy `auto` inherits the default |
 | Records | `~/.local/state/muse-chat/events.jsonl`: one plain JSON line per tool outcome (tool, summary, state, how approved, duration, first result line) |
 
 How tools reach the PC: Muse replies with `{"tool": …}` JSON in the chat; the
@@ -37,7 +37,7 @@ owner's approval is the only gate.
 | Rust + Tokio core, Ratatui text UI (ADR 001-002) | Python, hand-written ANSI renderer | ADRs 001-002 not followed; RFC calls for an ADR before any rewrite |
 | Kitty graphics protocol, text fallback (§4) | Sixel in foot; text fallback only where images fail to decode | §4 not addressed; Kitty-only features absent |
 | Model-agnostic coordinator with adapters (§3) | One agent (Muse) over one transport (WhatsApp) | Positioning claim "model-agnostic" does not hold |
-| Broker with typed effect registry and policy engine (ADR 003) | A dict of tool functions; a three-value tier per tool | No effect classes, no policy evaluation |
+| Broker with typed effect registry and policy engine (ADR 003) | A dict of tool functions; a two-value approval tier per tool | No effect classes, no policy evaluation |
 | SQLite WAL event log with integrity (ADR 004) | Append-only JSONL, unsigned | No tamper evidence |
 | Sandboxed workers (ADR 006, §7) | Tools run in the daemon's process, as the user | No isolation |
 
@@ -47,7 +47,7 @@ owner's approval is the only gate.
 
 | Requirement | Status | Evidence / gap |
 | --- | --- | --- |
-| Model output, manifests and tool results are never authority | PARTIAL | A tool runs only after owner approval (or `auto` tier). But tool requests are parsed from free chat text, and `auto`-tier tools (web search/fetch, `mcp_list`) run without asking |
+| Model output, manifests and tool results are never authority | PARTIAL | Every known tool runs only after owner approval; tool requests are still parsed from free chat text |
 | UI displays decisions, broker enforces | ABSENT | Daemon both parses and executes; no separate enforcement point |
 | No network listener on startup | PARTIAL | Webhook listens on 127.0.0.1 only, HMAC-signed per run. A listener still exists |
 | Socket proof of authority not assumed | PARTIAL | UI socket is 0600 in `$XDG_RUNTIME_DIR`; no peer-credential check |
@@ -71,7 +71,7 @@ owner's approval is the only gate.
 | Default deny when no rule applies | PARTIAL | Unknown tools are refused; known tools default to `touch` (popup + Touch ID) |
 | Approval shows tool, exact operation, destination | PARTIAL | Popup and Touch ID card show a one-line summary and the raw JSON (truncated); no diff, egress or reversibility fields |
 | Default focus Deny; allow once vs narrow session | ABSENT | Two buttons, no focus default, approvals are always once |
-| Fresh approval for irreversible external effects | PARTIAL | Every non-`auto` call is approved individually |
+| Fresh approval for irreversible external effects | PARTIAL | Every known tool call requires individual approval |
 | Approval bound to canonical request hash, nonce, expiry | PARTIAL | Each approval has a random 16-hex id and a 300 s timeout; not bound to a request hash or policy revision |
 | Signed receipts, single-use ledger | ABSENT | — |
 | Hardware-backed presence | VERIFIED | Real request (list `~/Downloads`) approved by popup then fingerprint match; no-touch run timed out and denied; card closes on every outcome |
