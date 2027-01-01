@@ -90,11 +90,8 @@ DEFAULT_CONFIG = {
     # PC as active and may stop ringing the phone. "quiet" keeps the phone loud.
     "presence": "quiet",
     "approval_timeout": 300,
-    # auto: run without asking. ask: popup Yes/No. touch: popup, then Touch ID.
-    "policy": {
-        "web_search": "auto", "web_fetch": "auto",
-        "schedule_list": "ask", "mcp_list": "auto",
-    },
+    # ask: popup Yes/No. touch: popup, then Touch ID. No unattended tier.
+    "policy": {"schedule_list": "ask"},
     # MCP servers the agent may use: {"name": {"command": ["npx", "-y", "pkg"], "env": {}}}
     # or {"name": {"url": "https://…/mcp", "headers": {}}}; env/header values may be op:// refs.
     "mcp": {},
@@ -146,6 +143,22 @@ def load_config():
         else:
             cfg[key] = val
     return cfg
+
+
+def default_approval_tier(cfg):
+    tier = cfg.get("default_policy", "touch")
+    return tier if tier in ("ask", "touch") else "touch"
+
+
+def approval_tier(cfg, name):
+    """Legacy auto inherits the default; invalid policies require Touch ID."""
+    rules = cfg.get("policy", {})
+    if not isinstance(rules, dict):
+        return "touch"
+    if name not in rules or rules[name] == "auto":
+        return default_approval_tier(cfg)
+    tier = rules[name]
+    return tier if tier in ("ask", "touch") else "touch"
 
 
 def save_config(cfg):
@@ -1691,14 +1704,11 @@ class Daemon:
         if not spec:
             self.event({**base, "state": "error", "out": "unknown tool"})
             return f"unknown tool; available: {', '.join(TOOLS)}"
-        tier = self.cfg.get("policy", {}).get(name) or self.cfg.get("default_policy", "touch")
-        if tier != "auto":
-            ok, how = self.approve(summary, json.dumps(req, ensure_ascii=False)[:300], tier)
-            if not ok:
-                self.event({**base, "state": "denied", "how": how})
-                return f"the owner did not approve this ({how})"
-        else:
-            how = "auto"
+        tier = approval_tier(self.cfg, name)
+        ok, how = self.approve(summary, json.dumps(req, ensure_ascii=False)[:300], tier)
+        if not ok:
+            self.event({**base, "state": "denied", "how": how})
+            return f"the owner did not approve this ({how})"
         self.event({**base, "state": "running"})
         start = time.time()
         try:
@@ -3425,7 +3435,7 @@ def onboard():
         jid = pick_chat(name)
         if not jid:
             return False
-        policy = cfg.get("default_policy", "touch")
+        policy = default_approval_tier(cfg)
         touch = check_connector("touchid", cfg)[0] == "ok"
         if policy == "touch" and not touch:  # no enrolled finger: Touch ID could never approve
             policy = "ask"
