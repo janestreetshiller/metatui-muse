@@ -96,8 +96,18 @@ library, ctrl+r react (1-6), ctrl+x drop the attachment.
 integration resets the connection when a Python process is among `op`'s
 ancestors.
 
-Tool policy per tool in `config.json` → `policy`: `auto`, `ask` (popup), or
-`touch` (popup + Touch ID, the default).
+Tool policy per tool in `config.json` → `policy`: `ask` (popup), or
+`touch` (popup + Touch ID, the default). Every known tool requires a fresh
+approval. Existing `auto` entries inherit the configured default (`ask` or
+`touch`); invalid policies require Touch ID. An old `default_policy: "auto"`
+also requires Touch ID. After updating an existing install, restart the running
+user service with `systemctl --user restart muse-chat.service` to load the fix.
+
+Run the offline approval regression tests from the repository root:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
 
 ## Broker slice (RFC 0001)
 
